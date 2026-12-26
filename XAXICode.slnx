@@ -1,0 +1,16 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/XAXICode.Console/XAXICode.Console.csproj" />
+    <Project Path="src/XAXICode.Application/XAXICode.Application.csproj" />
+    <Project Path="src/XAXICode.Domain/XAXICode.Domain.csproj" />
+    <Project Path="src/XAXICode.Infrastructure/XAXICode.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/XAXICode.Tests/XAXICode.Tests.csproj" />
+  </Folder>
+</Solution>

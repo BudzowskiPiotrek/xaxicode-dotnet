@@ -1,0 +1,22 @@
+using XAXICode.Application.Conversations;
+using XAXICode.Application.Documents;
+using XAXICode.Application.Rag;
+using XAXICode.Application.Tools;
+using XAXICode.Application.Tools.Implementations;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace XAXICode.Application;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        services.AddScoped<ConversationService>();
+        services.AddScoped<DocumentIngestionService>();
+        services.AddScoped<RagService>();
+        services.AddScoped<IAssistantTool, RagSearchTool>();
+        services.AddScoped<AssistantToolRegistry>();
+
+        return services;
+    }
+}
