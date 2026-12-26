@@ -1,4 +1,3 @@
-using XAXICode.Application.Assistant;
 using XAXICode.Application.Conversations;
 using XAXICode.Application.Documents;
 using XAXICode.Application.Embeddings;
