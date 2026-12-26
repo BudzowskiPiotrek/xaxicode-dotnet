@@ -35,8 +35,7 @@ public class ConversationServiceTests
         var service = new ConversationService(new InMemoryConversationRepository());
 
         //---------------------------------------------------------------------------------------------------------------- Act
-        var exception = await Record.ExceptionAsync(
-            () => service.CreateAsync(title));
+        var exception = await Record.ExceptionAsync(() => service.CreateAsync(title));
 
         //---------------------------------------------------------------------------------------------------------------- Assert
         Assert.IsType<ArgumentException>(exception);
@@ -78,10 +77,7 @@ public class ConversationServiceTests
         var created = await service.CreateAsync("Conversation with messages");
 
         //---------------------------------------------------------------------------------------------------------------- Act
-        var result = await service.AddMessageAsync(
-            created.Id,
-            MessageRole.User,
-            "  Hello  ");
+        var result = await service.AddMessageAsync(created.Id, MessageRole.User, "  Hello  ");
 
         //---------------------------------------------------------------------------------------------------------------- Assert
         var stored = await repository.FindByIdAsync(created.Id);
@@ -101,10 +97,7 @@ public class ConversationServiceTests
         var service = new ConversationService(new InMemoryConversationRepository());
 
         //---------------------------------------------------------------------------------------------------------------- Act
-        var result = await service.AddMessageAsync(
-            Guid.NewGuid(),
-            MessageRole.User,
-            "Hello");
+        var result = await service.AddMessageAsync(Guid.NewGuid(), MessageRole.User, "Hello");
 
         //---------------------------------------------------------------------------------------------------------------- Assert
         Assert.Null(result);
@@ -118,11 +111,7 @@ public class ConversationServiceTests
         var created = await service.CreateAsync("Conversation");
 
         //---------------------------------------------------------------------------------------------------------------- Act
-        var exception = await Record.ExceptionAsync(
-            () => service.AddMessageAsync(
-                created.Id,
-                MessageRole.User,
-                "   "));
+        var exception = await Record.ExceptionAsync(() => service.AddMessageAsync(created.Id, MessageRole.User, "   "));
 
         //---------------------------------------------------------------------------------------------------------------- Assert
         Assert.IsType<ArgumentException>(exception);
@@ -134,14 +123,8 @@ public class ConversationServiceTests
         //---------------------------------------------------------------------------------------------------------------- Arrange
         var service = new ConversationService(new InMemoryConversationRepository());
         var created = await service.CreateAsync("Conversation history");
-        await service.AddMessageAsync(
-            created.Id,
-            MessageRole.User,
-            "First message");
-        await service.AddMessageAsync(
-            created.Id,
-            MessageRole.Assistant,
-            "Second message");
+        await service.AddMessageAsync(created.Id, MessageRole.User, "First message");
+        await service.AddMessageAsync(created.Id, MessageRole.Assistant, "Second message");
 
         //---------------------------------------------------------------------------------------------------------------- Act
         var messages = await service.GetMessagesAsync(created.Id);

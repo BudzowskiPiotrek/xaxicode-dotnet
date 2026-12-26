@@ -1,0 +1,108 @@
+using XAXICode.Application.Llm;
+using XAXICode.Application.Llm.Dto;
+using XAXICode.Application.Tools;
+
+namespace XAXICode.Application.Agent;
+
+public sealed class AgentOrchestrator
+{
+    private readonly ILlmClient _llmClient;
+    private readonly AssistantToolRegistry _toolRegistry;
+    private readonly AgentOrchestratorOptions _options;
+
+    public AgentOrchestrator(
+        ILlmClient llmClient,
+        AssistantToolRegistry toolRegistry,
+        AgentOrchestratorOptions options)
+    {
+        _llmClient = llmClient;
+        _toolRegistry = toolRegistry;
+        _options = options;
+    }
+
+    public async Task<string> RunAsync(
+        IReadOnlyList<LlmMessageDto> history,
+        string prompt,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(history);
+        ArgumentException.ThrowIfNullOrWhiteSpace(prompt);
+
+        var messages = new List<LlmMessageDto>(history)
+        {
+            new(LlmRole.User, prompt.Trim())
+        };
+        IReadOnlyList<LlmToolDto> tools = _toolRegistry.GetAvailableTools();
+
+        for (var iteration = 0; iteration < _options.MaxIterations; iteration++)
+        {
+            var request = new LlmRequestDto(messages, tools);
+            var response = await _llmClient.CompleteAsync(request, cancellationToken);
+
+            if (response is null || !response.IsValid)
+            {
+                throw new LlmException(
+                    LlmFailure.InvalidResponse,
+                    "The LLM provider returned an empty or invalid response.");
+            }
+
+            if (response.ToolUses is not { Count: > 0 })
+            {
+                return response.Content!;
+            }
+
+            if (iteration == _options.MaxIterations - 1)
+            {
+                break;
+            }
+
+            messages.Add(new LlmMessageDto(
+                LlmRole.Assistant,
+                response.Content,
+                response.ToolUses));
+
+            foreach (var toolUse in response.ToolUses)
+            {
+                var content = await ExecuteToolAsync(toolUse, cancellationToken);
+
+                messages.Add(new LlmMessageDto(
+                    LlmRole.Tool,
+                    content,
+                    ToolCallId: toolUse.Id,
+                    ToolName: toolUse.Name));
+            }
+        }
+
+        throw new InvalidOperationException(
+            $"The agent exceeded the maximum number of iterations ({_options.MaxIterations}).");
+    }
+
+    private async Task<string> ExecuteToolAsync(
+        LlmToolUseDto toolUse,
+        CancellationToken cancellationToken)
+    {
+        var tool = string.IsNullOrWhiteSpace(toolUse.Name)
+            ? null
+            : _toolRegistry.Find(toolUse.Name);
+
+        if (tool is null)
+        {
+            return $"Tool '{toolUse.Name}' is not available.";
+        }
+
+        try
+        {
+            var result = await tool.ExecuteAsync(toolUse.ArgumentsJson, cancellationToken);
+
+            return result?.Content ?? $"Tool '{toolUse.Name}' returned no result.";
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            return $"Tool '{toolUse.Name}' failed: {exception.Message}";
+        }
+    }
+}

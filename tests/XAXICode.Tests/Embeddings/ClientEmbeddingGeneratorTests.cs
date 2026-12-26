@@ -1,11 +1,11 @@
-using XAXICode.Application.Embeddings.Dto;
-using XAXICode.Application.Embeddings;
-using XAXICode.Infrastructure.Embeddings;
-using XAXICode.Tests.Llm;
 using Microsoft.Extensions.Options;
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
+using XAXICode.Application.Embeddings;
+using XAXICode.Application.Embeddings.Dto;
+using XAXICode.Infrastructure.Embeddings;
+using XAXICode.Tests.Llm;
 
 namespace XAXICode.Tests.Embeddings;
 
@@ -31,9 +31,7 @@ public class ClientEmbeddingGeneratorTests
 
     private static string VectorResponse(int dimensions)
     {
-        var values = string.Join(
-            ",",
-            Enumerable.Range(0, dimensions).Select(value => value.ToString(CultureInfo.InvariantCulture)));
+        var values = string.Join(",", Enumerable.Range(0, dimensions).Select(value => value.ToString(CultureInfo.InvariantCulture)));
 
         return $$"""{"data":[{"embedding":[{{values}}]}]}""";
     }
@@ -42,8 +40,7 @@ public class ClientEmbeddingGeneratorTests
     public async Task GenerateAsync_SendsOpenAiRequestAndParsesVector()
     {
         //---------------------------------------------------------------------------------------------------------------- Arrange
-        var handler = new StubHttpMessageHandler((_, _) =>
-            Task.FromResult(StubHttpMessageHandler.JsonResponse(VectorResponse(3))));
+        var handler = new StubHttpMessageHandler((_, _) => Task.FromResult(StubHttpMessageHandler.JsonResponse(VectorResponse(3))));
         var generator = CreateGenerator(handler);
 
         //---------------------------------------------------------------------------------------------------------------- Act
@@ -113,10 +110,7 @@ public class ClientEmbeddingGeneratorTests
     public async Task GenerateAsync_WithProviderError_ThrowsProviderError()
     {
         //---------------------------------------------------------------------------------------------------------------- Arrange
-        var handler = new StubHttpMessageHandler((_, _) =>
-            Task.FromResult(StubHttpMessageHandler.JsonResponse(
-                """{"error":{"message":"secret provider detail"}}""",
-                HttpStatusCode.TooManyRequests)));
+        var handler = new StubHttpMessageHandler((_, _) => Task.FromResult(StubHttpMessageHandler.JsonResponse("""{"error":{"message":"secret provider detail"}}""", HttpStatusCode.TooManyRequests)));
         var generator = CreateGenerator(handler);
 
         //---------------------------------------------------------------------------------------------------------------- Act

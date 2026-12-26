@@ -1,3 +1,4 @@
+using XAXICode.Application.Agent;
 using XAXICode.Application.Conversations;
 using XAXICode.Application.Documents;
 using XAXICode.Application.Rag;
@@ -12,6 +13,8 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddScoped<ConversationService>();
+        services.AddScoped<AgentOrchestrator>();
+        services.AddScoped<AgentChatService>();
         services.AddScoped<DocumentIngestionService>();
         services.AddScoped<RagService>();
         services.AddScoped<IAssistantTool, RagSearchTool>();

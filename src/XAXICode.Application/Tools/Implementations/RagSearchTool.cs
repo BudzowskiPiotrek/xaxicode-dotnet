@@ -1,7 +1,7 @@
+using System.Text.Json;
 using XAXICode.Application.Llm.Dto;
 using XAXICode.Application.Rag;
 using XAXICode.Application.Tools.Dto;
-using System.Text.Json;
 
 namespace XAXICode.Application.Tools.Implementations;
 
@@ -13,7 +13,7 @@ public sealed class RagSearchTool : IAssistantTool
           "properties": {
             "query": {
               "type": "string",
-              "description": "Question or query to search for in the indexed documentation."
+              "description": "Question or query to search for in the indexed knowledge base of security advisories, programming updates, and technical documentation."
             }
           },
           "required": ["query"]
@@ -28,8 +28,11 @@ public sealed class RagSearchTool : IAssistantTool
     }
 
     public LlmToolDto Definition { get; } = new(
-        "rag_search",
-        "Searches the indexed documentation for relevant fragments.",
+        "rag_search", """
+        Searches the indexed knowledge base of security advisories, 
+        programming updates, 
+        and technical documentation when the model lacks current or specific knowledge
+        """,
         ParametersJsonSchema);
 
     public async Task<ToolResultDto> ExecuteAsync(
@@ -37,9 +40,7 @@ public sealed class RagSearchTool : IAssistantTool
         CancellationToken cancellationToken = default)
     {
         var query = ParseQuery(argumentsJson);
-        var retrieval = await _ragService.RetrieveAsync(
-            query,
-            cancellationToken: cancellationToken);
+        var retrieval = await _ragService.RetrieveAsync(query, cancellationToken: cancellationToken);
         var content = JsonSerializer.Serialize(retrieval);
 
         return new ToolResultDto(content);

@@ -1,10 +1,10 @@
+using System.Globalization;
 using XAXICode.Application.Documents;
 using XAXICode.Application.Embeddings;
 using XAXICode.Application.Embeddings.Dto;
 using XAXICode.Application.Rag.Dto;
 using XAXICode.Application.Vectors;
 using XAXICode.Application.Vectors.Dto;
-using System.Globalization;
 
 namespace XAXICode.Application.Rag;
 
@@ -27,7 +27,7 @@ public sealed class RagService
     {
         _embeddingGenerator = embeddingGenerator;
         _vectorStore = vectorStore;
-        _options = options ?? throw new ArgumentNullException(nameof(options));
+        _options = options;
     }
     #endregion
 
@@ -192,7 +192,8 @@ public sealed class RagService
         IReadOnlyDictionary<string, string> metadata,
         string key)
     {
-        return metadata.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value)
+        return metadata.TryGetValue(key, out var value) &&
+            !string.IsNullOrWhiteSpace(value)
             ? value
             : null;
     }
@@ -202,7 +203,7 @@ public sealed class RagService
         string key)
     {
         return metadata.TryGetValue(key, out var value) &&
-               Guid.TryParse(value, out var parsed)
+            Guid.TryParse(value, out var parsed)
             ? parsed
             : null;
     }
@@ -212,7 +213,7 @@ public sealed class RagService
         string key)
     {
         return metadata.TryGetValue(key, out var value) &&
-               int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed)
+            int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed)
             ? parsed
             : null;
     }

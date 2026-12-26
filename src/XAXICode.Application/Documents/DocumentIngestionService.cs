@@ -1,12 +1,12 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using XAXICode.Application.Documents.Dto;
 using XAXICode.Application.Documents.Helpers;
 using XAXICode.Application.Embeddings;
 using XAXICode.Application.Embeddings.Dto;
 using XAXICode.Application.Vectors;
 using XAXICode.Application.Vectors.Dto;
-using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace XAXICode.Application.Documents;
 
@@ -71,7 +71,9 @@ public sealed class DocumentIngestionService
         }
         catch (ArgumentOutOfRangeException exception)
         {
-            throw new DocumentIngestionException(DocumentIngestionFailure.InvalidInput, exception.Message);
+            throw new DocumentIngestionException(
+                DocumentIngestionFailure.InvalidInput,
+                exception.Message);
         }
 
         if (chunkTexts.Count == 0)

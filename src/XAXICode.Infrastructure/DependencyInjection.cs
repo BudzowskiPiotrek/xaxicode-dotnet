@@ -1,3 +1,4 @@
+using XAXICode.Application.Agent;
 using XAXICode.Application.Conversations;
 using XAXICode.Application.Documents;
 using XAXICode.Application.Embeddings;
@@ -5,6 +6,7 @@ using XAXICode.Application.Llm;
 using XAXICode.Application.Rag;
 using XAXICode.Application.Tools;
 using XAXICode.Application.Vectors;
+using XAXICode.Infrastructure.Agent;
 using XAXICode.Infrastructure.Conversations;
 using XAXICode.Infrastructure.Documents;
 using XAXICode.Infrastructure.Embeddings;
@@ -40,6 +42,14 @@ public static class DependencyInjection
 
             options.UseNpgsql(postgres.Postgres);
         });
+
+        // Agent orchestrator -------------------------------------------------------------------
+        services.AddOptions<AgentOrchestratorOptions>()
+                .Bind(configuration.GetSection(AgentOrchestratorOptions.SectionName))
+                .ValidateOnStart();
+
+        services.AddSingleton<IValidateOptions<AgentOrchestratorOptions>, AgentOrchestratorOptionsValidator>();
+        services.AddSingleton(provider => provider.GetRequiredService<IOptions<AgentOrchestratorOptions>>().Value);
 
         // Conversation services ----------------------------------------------------------------
         services.AddScoped<IConversationRepository, EfConversationRepository>();
