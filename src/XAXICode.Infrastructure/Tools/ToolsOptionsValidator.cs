@@ -1,5 +1,5 @@
-using XAXICode.Application.Tools;
 using Microsoft.Extensions.Options;
+using XAXICode.Application.Tools;
 
 namespace XAXICode.Infrastructure.Tools;
 
@@ -8,6 +8,33 @@ public sealed class ToolsOptionsValidator : IValidateOptions<ToolsOptions>
     public ValidateOptionsResult Validate(string? name, ToolsOptions options)
     {
         var failures = new List<string>();
+        var workspaceRoot = options.WorkspaceRoot;
+
+        if (string.IsNullOrWhiteSpace(workspaceRoot))
+        {
+            failures.Add("Tools:WorkspaceRoot cannot be empty.");
+        }
+        else
+        {
+            try
+            {
+                var fullPath = Path.GetFullPath(workspaceRoot.Trim());
+
+                if (!Directory.Exists(fullPath))
+                {
+                    failures.Add($"Tools:WorkspaceRoot directory '{workspaceRoot}' does not exist.");
+                }
+            }
+            catch (Exception exception) when (
+                exception is ArgumentException or
+                    NotSupportedException or
+                    PathTooLongException or
+                    System.Security.SecurityException)
+            {
+                failures.Add($"Tools:WorkspaceRoot '{workspaceRoot}' is not a valid path.");
+            }
+        }
+
         var enabledTools = options.Enabled ?? [];
         var seen = new HashSet<string>(StringComparer.Ordinal);
 
