@@ -4,5 +4,5 @@ public sealed class AgentOrchestratorOptions
 {
     public const string SectionName = "AgentOrchestrator";
 
-    public int MaxIterations { get; set; } = 4;
+    public int MaxIterations { get; set; } = 10;
 }

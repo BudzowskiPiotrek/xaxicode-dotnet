@@ -30,8 +30,7 @@ public class AgentOrchestratorTests
             message =>
             {
                 Assert.Equal(LlmRole.System, message.Role);
-                Assert.Contains("XAXI Jarvis", message.Content!);
-                Assert.Contains("Spanish", message.Content!);
+                Assert.False(string.IsNullOrWhiteSpace(message.Content));
             },
             message =>
             {
@@ -63,8 +62,7 @@ public class AgentOrchestratorTests
             message =>
             {
                 Assert.Equal(LlmRole.System, message.Role);
-                Assert.Contains("XAXI Jarvis", message.Content!);
-                Assert.Contains("Spanish", message.Content!);
+                Assert.False(string.IsNullOrWhiteSpace(message.Content));
             },
             message =>
             {

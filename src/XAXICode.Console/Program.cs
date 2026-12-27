@@ -1,9 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Terminal.Gui.App;
 using XAXICode.Application;
-using XAXICode.Application.Agent;
-using XAXICode.Application.Conversations.Dto;
+using XAXICode.Console.Mvc.Controllers;
+using XAXICode.Console.Mvc.Views;
 using XAXICode.Infrastructure;
 
 var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
@@ -24,58 +25,14 @@ builder.Services.AddInfrastructure(builder.Configuration);
 using var host = builder.Build();
 await host.StartAsync();
 
-ConversationDto conversation;
-await using (var scope = host.Services.CreateAsyncScope())
-{
-    var chat = scope.ServiceProvider.GetRequiredService<AgentChatService>();
-    conversation = await chat.CreateConversationAsync(DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"));
-}
+// ----------------------------------------------------- Console MVC
+using IApplication app = Application.Create();
+app.Init();
 
-Console.WriteLine($"Conversation: {conversation.Id}");
-Console.WriteLine("Type a message, /clear to start a new conversation, or /exit to quit.");
+using var view = new ConsoleView();
+var controller = new ConsoleController(app, view, host.Services.GetRequiredService<IServiceScopeFactory>());
+await controller.InitializeAsync();
 
-while (true)
-{
-    Console.Write("> ");
-    var input = Console.ReadLine();
-
-    if (input is null)
-    {
-        break;
-    }
-
-    var prompt = input.Trim();
-
-    if (prompt.Length == 0)
-    {
-        continue;
-    }
-
-    if (prompt.Equals("/exit", StringComparison.OrdinalIgnoreCase))
-    {
-        break;
-    }
-
-    if (prompt.Equals("/clear", StringComparison.OrdinalIgnoreCase))
-    {
-        await using var newConversationScope = host.Services.CreateAsyncScope();
-        var chat = newConversationScope.ServiceProvider.GetRequiredService<AgentChatService>();
-        conversation = await chat.CreateConversationAsync(DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"));
-        Console.WriteLine($"Conversation: {conversation.Id}");
-        continue;
-    }
-
-    try
-    {
-        await using var scope = host.Services.CreateAsyncScope();
-        var chat = scope.ServiceProvider.GetRequiredService<AgentChatService>();
-        var answer = await chat.SendAsync(conversation.Id, prompt);
-        Console.WriteLine(answer);
-    }
-    catch (Exception exception)
-    {
-        Console.Error.WriteLine($"Error: {exception.Message}");
-    }
-}
+app.Run(view.Window);
 
 await host.StopAsync();
