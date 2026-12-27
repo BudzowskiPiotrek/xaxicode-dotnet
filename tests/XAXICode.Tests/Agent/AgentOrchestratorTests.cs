@@ -18,10 +18,7 @@ public class AgentOrchestratorTests
         var registry = new AssistantToolRegistry([tool], new ToolsOptions { Enabled = [ToolName] });
         var llm = new ScriptedLlmClient(_ => new LlmResponseDto("Hello!"));
         var orchestrator = new AgentOrchestrator(llm, registry, new AgentOrchestratorOptions());
-        IReadOnlyList<LlmMessageDto> history =
-        [
-            new(LlmRole.System, "System prompt.")
-        ];
+        IReadOnlyList<LlmMessageDto> history = [];
 
         //---------------------------------------------------------------------------------------------------------------- Act
         var result = await orchestrator.RunAsync(history, "  Hi  ");
@@ -33,7 +30,8 @@ public class AgentOrchestratorTests
             message =>
             {
                 Assert.Equal(LlmRole.System, message.Role);
-                Assert.Equal("System prompt.", message.Content);
+                Assert.Contains("XAXI Jarvis", message.Content!);
+                Assert.Contains("Spanish", message.Content!);
             },
             message =>
             {
@@ -62,6 +60,12 @@ public class AgentOrchestratorTests
         Assert.Equal(2, llm.Requests.Count);
         Assert.Equal("""{"value":1}""", Assert.Single(tool.Calls));
         Assert.Collection(llm.Requests[1].Messages,
+            message =>
+            {
+                Assert.Equal(LlmRole.System, message.Role);
+                Assert.Contains("XAXI Jarvis", message.Content!);
+                Assert.Contains("Spanish", message.Content!);
+            },
             message =>
             {
                 Assert.Equal(LlmRole.User, message.Role);

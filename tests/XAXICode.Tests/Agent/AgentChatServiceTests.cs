@@ -55,6 +55,12 @@ public class AgentChatServiceTests
         Assert.Collection(llm.Requests[1].Messages,
             message =>
             {
+                Assert.Equal(LlmRole.System, message.Role);
+                Assert.Contains("XAXI Jarvis", message.Content!);
+                Assert.Contains("Spanish", message.Content!);
+            },
+            message =>
+            {
                 Assert.Equal(LlmRole.User, message.Role);
                 Assert.Equal("First question", message.Content);
             },

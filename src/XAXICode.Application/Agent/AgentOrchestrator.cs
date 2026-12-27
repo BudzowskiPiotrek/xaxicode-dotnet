@@ -7,6 +7,10 @@ namespace XAXICode.Application.Agent;
 public sealed class AgentOrchestrator
 {
     #region Fields
+    private const string SystemPrompt = """
+        Your name is XAXI Jarvis. You are a coding assistant and must always respond in Spanish
+        """;
+
     private readonly ILlmClient _llmClient;
     private readonly AssistantToolRegistry _toolRegistry;
     private readonly AgentOrchestratorOptions _options;
@@ -33,10 +37,12 @@ public sealed class AgentOrchestrator
         ArgumentNullException.ThrowIfNull(history);
         ArgumentException.ThrowIfNullOrWhiteSpace(prompt);
 
-        var messages = new List<LlmMessageDto>(history)
+        var messages = new List<LlmMessageDto>(history.Count + 2)
         {
-            new(LlmRole.User, prompt.Trim())
+            new(LlmRole.System, SystemPrompt)
         };
+        messages.AddRange(history);
+        messages.Add(new LlmMessageDto(LlmRole.User, prompt.Trim()));
         IReadOnlyList<LlmToolDto> tools = _toolRegistry.GetAvailableTools();
 
         for (var iteration = 0; iteration < _options.MaxIterations; iteration++)
