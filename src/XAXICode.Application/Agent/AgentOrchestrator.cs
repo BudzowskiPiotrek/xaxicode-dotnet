@@ -6,10 +6,13 @@ namespace XAXICode.Application.Agent;
 
 public sealed class AgentOrchestrator
 {
+    #region Fields
     private readonly ILlmClient _llmClient;
     private readonly AssistantToolRegistry _toolRegistry;
     private readonly AgentOrchestratorOptions _options;
+    #endregion
 
+    #region Constructors
     public AgentOrchestrator(
         ILlmClient llmClient,
         AssistantToolRegistry toolRegistry,
@@ -19,7 +22,9 @@ public sealed class AgentOrchestrator
         _toolRegistry = toolRegistry;
         _options = options;
     }
+    #endregion
 
+    #region Methods
     public async Task<string> RunAsync(
         IReadOnlyList<LlmMessageDto> history,
         string prompt,
@@ -76,7 +81,9 @@ public sealed class AgentOrchestrator
         throw new InvalidOperationException(
             $"The agent exceeded the maximum number of iterations ({_options.MaxIterations}).");
     }
+    #endregion
 
+    #region Private Methods
     private async Task<string> ExecuteToolAsync(
         LlmToolUseDto toolUse,
         CancellationToken cancellationToken)
@@ -105,4 +112,5 @@ public sealed class AgentOrchestrator
             return $"Tool '{toolUse.Name}' failed: {exception.Message}";
         }
     }
+    #endregion
 }

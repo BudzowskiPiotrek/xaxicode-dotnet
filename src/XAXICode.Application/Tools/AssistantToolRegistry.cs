@@ -4,8 +4,11 @@ namespace XAXICode.Application.Tools;
 
 public sealed class AssistantToolRegistry
 {
+    #region Fields
     private readonly IReadOnlyDictionary<string, IAssistantTool> _tools;
+    #endregion
 
+    #region Constructors
     public AssistantToolRegistry(
         IEnumerable<IAssistantTool> tools,
         ToolsOptions options)
@@ -18,7 +21,9 @@ public sealed class AssistantToolRegistry
             .Where(tool => enabledTools.Contains(tool.Definition.Name))
             .ToDictionary(tool => tool.Definition.Name, StringComparer.Ordinal);
     }
+    #endregion
 
+    #region Methods
     public IReadOnlyList<LlmToolDto> GetAvailableTools()
     {
         return _tools.Values
@@ -30,4 +35,5 @@ public sealed class AssistantToolRegistry
     {
         return _tools.GetValueOrDefault(name);
     }
+    #endregion
 }

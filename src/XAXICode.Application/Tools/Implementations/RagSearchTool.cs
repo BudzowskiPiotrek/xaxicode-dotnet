@@ -7,6 +7,7 @@ namespace XAXICode.Application.Tools.Implementations;
 
 public sealed class RagSearchTool : IAssistantTool
 {
+    #region Fields
     private const string ParametersJsonSchema = """
         {
           "type": "object",
@@ -21,12 +22,16 @@ public sealed class RagSearchTool : IAssistantTool
         """;
 
     private readonly RagService _ragService;
+    #endregion
 
+    #region Constructors
     public RagSearchTool(RagService ragService)
     {
         _ragService = ragService;
     }
+    #endregion
 
+    #region Properties
     public LlmToolDto Definition { get; } = new(
         "rag_search", """
         Searches the indexed knowledge base of security advisories, 
@@ -34,7 +39,9 @@ public sealed class RagSearchTool : IAssistantTool
         and technical documentation when the model lacks current or specific knowledge
         """,
         ParametersJsonSchema);
+    #endregion
 
+    #region Methods
     public async Task<ToolResultDto> ExecuteAsync(
         string argumentsJson,
         CancellationToken cancellationToken = default)
@@ -45,7 +52,9 @@ public sealed class RagSearchTool : IAssistantTool
 
         return new ToolResultDto(content);
     }
+    #endregion
 
+    #region Private Methods
     private static string ParseQuery(string argumentsJson)
     {
         if (string.IsNullOrWhiteSpace(argumentsJson))
@@ -77,4 +86,5 @@ public sealed class RagSearchTool : IAssistantTool
                 exception);
         }
     }
+    #endregion
 }

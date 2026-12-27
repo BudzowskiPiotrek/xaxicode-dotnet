@@ -5,13 +5,18 @@ namespace XAXICode.Application.Conversations;
 
 public sealed class ConversationService
 {
+    #region Fields
     private readonly IConversationRepository _repository;
+    #endregion
 
+    #region Constructors
     public ConversationService(IConversationRepository repository)
     {
         _repository = repository;
     }
+    #endregion
 
+    #region Methods
     public async Task<ConversationDto> CreateAsync(
         string title,
         CancellationToken cancellationToken = default)
@@ -70,4 +75,5 @@ public sealed class ConversationService
             .Select(MessageDto.FromDomain)
             .ToArray();
     }
+    #endregion
 }

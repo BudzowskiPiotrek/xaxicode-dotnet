@@ -2,6 +2,7 @@ namespace XAXICode.Application.Documents.Helpers;
 
 public static class TextChunker
 {
+    #region Methods
     public static IReadOnlyList<string> Split(string text, int chunkSize, int overlap)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -79,4 +80,5 @@ public static class TextChunker
 
         return chunks;
     }
+    #endregion
 }

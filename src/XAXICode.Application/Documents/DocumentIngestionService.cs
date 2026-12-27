@@ -12,6 +12,7 @@ namespace XAXICode.Application.Documents;
 
 public sealed class DocumentIngestionService
 {
+    #region Fields
     public const string DocumentIdMetadataKey = "documentId";
     public const string FileNameMetadataKey = "fileName";
     public const string ChunkIndexMetadataKey = "chunkIndex";
@@ -28,7 +29,9 @@ public sealed class DocumentIngestionService
     private readonly IDocumentTextExtractor _textExtractor;
     private readonly IEmbeddingGenerator _embeddingGenerator;
     private readonly IVectorStore _vectorStore;
+    #endregion
 
+    #region Constructors
     public DocumentIngestionService(
         IDocumentTextExtractor textExtractor,
         IEmbeddingGenerator embeddingGenerator,
@@ -38,7 +41,9 @@ public sealed class DocumentIngestionService
         _embeddingGenerator = embeddingGenerator;
         _vectorStore = vectorStore;
     }
+    #endregion
 
+    #region Methods
     public async Task<IngestDocumentResultDto> IngestAsync(
         IngestDocumentRequestDto request,
         CancellationToken cancellationToken = default)
@@ -145,7 +150,9 @@ public sealed class DocumentIngestionService
 
         return new Guid(hash.AsSpan(0, 16));
     }
+    #endregion
 
+    #region Validation Helpers
     private static void ValidateRequest(IngestDocumentRequestDto request)
     {
         if (request.DocumentId == Guid.Empty)
@@ -223,7 +230,9 @@ public sealed class DocumentIngestionService
 
         return copy;
     }
+    #endregion
 
+    #region Metadata Helpers
     private static IReadOnlyDictionary<string, string> BuildChunkMetadata(
         IReadOnlyDictionary<string, string> metadata,
         Guid documentId,
@@ -240,4 +249,5 @@ public sealed class DocumentIngestionService
 
         return result;
     }
+    #endregion
 }

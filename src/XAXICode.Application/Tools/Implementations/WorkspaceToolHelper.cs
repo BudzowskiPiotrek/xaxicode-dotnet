@@ -4,6 +4,7 @@ namespace XAXICode.Application.Tools.Implementations;
 
 internal static class WorkspaceToolHelper
 {
+    #region Methods
     public static string NormalizeRoot(string workspaceRoot)
     {
         if (string.IsNullOrWhiteSpace(workspaceRoot))
@@ -128,7 +129,9 @@ internal static class WorkspaceToolHelper
             ? "."
             : relativePath.Replace('\\', '/');
     }
+    #endregion
 
+    #region Private Methods
     private static bool IsInsideRoot(string workspaceRoot, string fullPath)
     {
         var comparison = OperatingSystem.IsWindows()
@@ -152,4 +155,5 @@ internal static class WorkspaceToolHelper
         return Path.AltDirectorySeparatorChar != Path.DirectorySeparatorChar &&
                fullPath.StartsWith(workspaceRoot + Path.AltDirectorySeparatorChar, comparison);
     }
+    #endregion
 }

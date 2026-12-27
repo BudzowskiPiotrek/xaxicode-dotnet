@@ -7,9 +7,12 @@ namespace XAXICode.Application.Agent;
 
 public sealed class AgentChatService
 {
+    #region Fields
     private readonly ConversationService _conversations;
     private readonly AgentOrchestrator _orchestrator;
+    #endregion
 
+    #region Constructors
     public AgentChatService(
         ConversationService conversations,
         AgentOrchestrator orchestrator)
@@ -17,7 +20,9 @@ public sealed class AgentChatService
         _conversations = conversations;
         _orchestrator = orchestrator;
     }
+    #endregion
 
+    #region Methods
     public async Task<ConversationDto> CreateConversationAsync(
         string title,
         CancellationToken cancellationToken = default)
@@ -63,7 +68,9 @@ public sealed class AgentChatService
 
         return answer;
     }
+    #endregion
 
+    #region Private Methods
     private static LlmRole ToLlmRole(MessageRole role)
     {
         return role switch
@@ -74,4 +81,5 @@ public sealed class AgentChatService
                 $"Unsupported message role '{role}'.")
         };
     }
+    #endregion
 }

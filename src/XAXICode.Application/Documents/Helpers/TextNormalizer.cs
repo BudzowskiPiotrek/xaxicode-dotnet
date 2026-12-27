@@ -4,6 +4,7 @@ namespace XAXICode.Application.Documents.Helpers;
 
 public static class TextNormalizer
 {
+    #region Methods
     public static string Normalize(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
@@ -44,7 +45,9 @@ public static class TextNormalizer
 
         return string.Join('\n', result);
     }
+    #endregion
 
+    #region Private Methods
     private static string CollapseWhitespace(string line)
     {
         var builder = new StringBuilder(line.Length);
@@ -69,4 +72,5 @@ public static class TextNormalizer
 
         return builder.ToString();
     }
+    #endregion
 }

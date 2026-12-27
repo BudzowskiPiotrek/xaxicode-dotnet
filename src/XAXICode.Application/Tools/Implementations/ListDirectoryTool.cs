@@ -6,6 +6,7 @@ namespace XAXICode.Application.Tools.Implementations;
 
 public sealed class ListDirectoryTool : IAssistantTool
 {
+    #region Fields
     private const int MaxEntries = 500;
     private const string ParametersJsonSchema = """
         {
@@ -20,13 +21,17 @@ public sealed class ListDirectoryTool : IAssistantTool
         """;
 
     private readonly string _workspaceRoot;
+    #endregion
 
+    #region Constructors
     public ListDirectoryTool(ToolsOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
         _workspaceRoot = WorkspaceToolHelper.NormalizeRoot(options.WorkspaceRoot);
     }
+    #endregion
 
+    #region Properties
     public LlmToolDto Definition { get; } = new(
         "list_directory", """
         Lists files and subdirectories inside the configured workspace.
@@ -40,7 +45,9 @@ public sealed class ListDirectoryTool : IAssistantTool
         If no path is provided, the workspace root is used.
         """,
         ParametersJsonSchema);
+    #endregion
 
+    #region Methods
     public Task<ToolResultDto> ExecuteAsync(
         string argumentsJson,
         CancellationToken cancellationToken = default)
@@ -76,4 +83,5 @@ public sealed class ListDirectoryTool : IAssistantTool
 
         return Task.FromResult(new ToolResultDto(JsonSerializer.Serialize(result)));
     }
+    #endregion
 }

@@ -8,6 +8,7 @@ namespace XAXICode.Application.Tools.Implementations;
 
 public sealed class SearchFilesTool : IAssistantTool
 {
+    #region Fields
     private const int MaxResults = 100;
     private const int MaxLineLength = 500;
     private const int BinaryCheckBytes = 8192;
@@ -48,20 +49,26 @@ public sealed class SearchFilesTool : IAssistantTool
         """;
 
     private readonly string _workspaceRoot;
+    #endregion
 
+    #region Constructors
     public SearchFilesTool(ToolsOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
         _workspaceRoot = WorkspaceToolHelper.NormalizeRoot(options.WorkspaceRoot);
     }
+    #endregion
 
+    #region Properties
     public LlmToolDto Definition { get; } = new(
         "search_files", """
         Searches for text, class names, methods, symbols or references inside files in the configured workspace.
         Supports regular expressions and file filters. The workspace root is already configured, do not ask the user for its path.
         """,
         ParametersJsonSchema);
+    #endregion
 
+    #region Methods
     public Task<ToolResultDto> ExecuteAsync(
         string argumentsJson,
         CancellationToken cancellationToken = default)
@@ -198,7 +205,9 @@ public sealed class SearchFilesTool : IAssistantTool
 
         return Task.FromResult(new ToolResultDto(JsonSerializer.Serialize(result)));
     }
+    #endregion
 
+    #region Private Methods
     private static IEnumerable<string> EnumerateFiles(string directoryPath)
     {
         var pending = new Stack<string>();
@@ -304,6 +313,9 @@ public sealed class SearchFilesTool : IAssistantTool
             return false;
         }
     }
+    #endregion
 
+    #region Nested Types
     private sealed record SearchMatch(string path, int line, string text);
+    #endregion
 }

@@ -6,6 +6,7 @@ namespace XAXICode.Application.Tools.Implementations;
 
 public sealed class ReadFileTool : IAssistantTool
 {
+    #region Fields
     private const int MaxLinesPerRead = 500;
 
     private static readonly HashSet<string> IgnoredDirectories = new(StringComparer.OrdinalIgnoreCase)
@@ -40,13 +41,17 @@ public sealed class ReadFileTool : IAssistantTool
         """;
 
     private readonly string _workspaceRoot;
+    #endregion
 
+    #region Constructors
     public ReadFileTool(ToolsOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
         _workspaceRoot = WorkspaceToolHelper.NormalizeRoot(options.WorkspaceRoot);
     }
+    #endregion
 
+    #region Properties
     public LlmToolDto Definition { get; } = new(
         "read_file", """
         Reads a text file from the configured workspace. 
@@ -55,7 +60,9 @@ public sealed class ReadFileTool : IAssistantTool
         The workspace root is already configured, provide a relative file path.
         """,
         ParametersJsonSchema);
+    #endregion
 
+    #region Methods
     public Task<ToolResultDto> ExecuteAsync(
         string argumentsJson,
         CancellationToken cancellationToken = default)
@@ -146,4 +153,5 @@ public sealed class ReadFileTool : IAssistantTool
 
         return Task.FromResult(new ToolResultDto(JsonSerializer.Serialize(result)));
     }
+    #endregion
 }

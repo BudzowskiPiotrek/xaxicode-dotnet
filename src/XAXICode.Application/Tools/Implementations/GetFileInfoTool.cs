@@ -6,6 +6,7 @@ namespace XAXICode.Application.Tools.Implementations;
 
 public sealed class GetFileInfoTool : IAssistantTool
 {
+    #region Fields
     private const string ParametersJsonSchema = """
         {
           "type": "object",
@@ -20,18 +21,24 @@ public sealed class GetFileInfoTool : IAssistantTool
         """;
 
     private readonly string _workspaceRoot;
+    #endregion
 
+    #region Constructors
     public GetFileInfoTool(ToolsOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
         _workspaceRoot = WorkspaceToolHelper.NormalizeRoot(options.WorkspaceRoot);
     }
+    #endregion
 
+    #region Properties
     public LlmToolDto Definition { get; } = new(
         "get_file_info",
         "Gets metadata for a file or directory inside the workspace, including size, extension and timestamps.",
         ParametersJsonSchema);
+    #endregion
 
+    #region Methods
     public Task<ToolResultDto> ExecuteAsync(
         string argumentsJson,
         CancellationToken cancellationToken = default)
@@ -66,4 +73,5 @@ public sealed class GetFileInfoTool : IAssistantTool
 
         return Task.FromResult(new ToolResultDto(JsonSerializer.Serialize(result)));
     }
+    #endregion
 }
