@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddScoped<IAssistantTool, ReadFileTool>();
         services.AddScoped<IAssistantTool, SearchFilesTool>();
         services.AddScoped<IAssistantTool, GetFileInfoTool>();
+        services.AddScoped<IAssistantTool, WriteFileTool>();
         services.AddScoped<IAssistantTool, EditFileTool>();
         services.AddScoped<AssistantToolRegistry>();
 
