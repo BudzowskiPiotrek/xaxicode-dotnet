@@ -34,15 +34,7 @@ public sealed class ListDirectoryTool : IAssistantTool
     #region Properties
     public LlmToolDto Definition { get; } = new(
         "list_directory", """
-        Lists files and subdirectories inside the configured workspace.
-
-        Use this tool when the user asks about:
-        - Project folder structure.
-        - Available files and directories.
-        - Directory contents.
-
-        The path is relative to the workspace root.
-        If no path is provided, the workspace root is used.
+        Lists immediate files and subdirectories of a workspace directory (not recursive, max 500). Omit path for root.
         """,
         ParametersJsonSchema);
     #endregion

@@ -62,8 +62,7 @@ public sealed class SearchFilesTool : IAssistantTool
     #region Properties
     public LlmToolDto Definition { get; } = new(
         "search_files", """
-        Searches for text, class names, methods, symbols or references inside files in the configured workspace.
-        Supports regular expressions and file filters. The workspace root is already configured, do not ask the user for its path.
+        Searches file contents with a regular expression and returns the path, line and text of each match (max 100). Does not search file names.
         """,
         ParametersJsonSchema);
     #endregion

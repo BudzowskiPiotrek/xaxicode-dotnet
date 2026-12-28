@@ -34,7 +34,7 @@ public sealed class GetFileInfoTool : IAssistantTool
     #region Properties
     public LlmToolDto Definition { get; } = new(
         "get_file_info",
-        "Gets metadata for a file or directory inside the workspace, including size, extension and timestamps.",
+        "Returns type, size and dates of a file or directory. Does not return content.",
         ParametersJsonSchema);
     #endregion
 

@@ -14,7 +14,7 @@ public sealed class RagSearchTool : IAssistantTool
           "properties": {
             "query": {
               "type": "string",
-              "description": "Question or query to search for in the indexed knowledge base of security advisories, programming updates, and technical documentation."
+              "description": "Question or query for the knowledge base."
             }
           },
           "required": ["query"]
@@ -34,9 +34,8 @@ public sealed class RagSearchTool : IAssistantTool
     #region Properties
     public LlmToolDto Definition { get; } = new(
         "rag_search", """
-        Searches the indexed knowledge base of security advisories, 
-        programming updates, 
-        and technical documentation when the model lacks current or specific knowledge
+        Searches an indexed knowledge base of security advisories, programming updates and technical documentation.
+        Not for the project's own code.
         """,
         ParametersJsonSchema);
     #endregion

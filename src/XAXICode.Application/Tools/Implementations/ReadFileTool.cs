@@ -54,10 +54,7 @@ public sealed class ReadFileTool : IAssistantTool
     #region Properties
     public LlmToolDto Definition { get; } = new(
         "read_file", """
-        Reads a text file from the configured workspace. 
-        Supports reading the entire file or a specific line range.
-        Use this tool to inspect source code, understand implementations and analyze dependencies.
-        The workspace root is already configured, provide a relative file path.
+        Reads a text file from the workspace, up to 500 lines per call. Use startLine and endLine for ranges; the result includes totalLines.
         """,
         ParametersJsonSchema);
     #endregion
