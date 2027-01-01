@@ -123,7 +123,10 @@ public sealed class ConsoleController
             {
                 await using var scope = _scopeFactory.CreateAsyncScope();
                 var chat = scope.ServiceProvider.GetRequiredService<AgentChatService>();
-                return await chat.SendAsync(conversationId, prompt);
+                return await chat.SendAsync(
+                    conversationId,
+                    prompt,
+                    onToolCall: toolCall => _model.AddToolCall(toolCall.Name, toolCall.ArgumentsJson));
             });
 
             _model.AddAssistantMessage(answer);

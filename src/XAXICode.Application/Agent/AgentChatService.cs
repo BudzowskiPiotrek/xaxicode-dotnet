@@ -1,3 +1,4 @@
+using XAXICode.Application.Agent.Dto;
 using XAXICode.Application.Conversations;
 using XAXICode.Application.Conversations.Dto;
 using XAXICode.Application.Llm.Dto;
@@ -33,7 +34,8 @@ public sealed class AgentChatService
     public async Task<string> SendAsync(
         Guid conversationId,
         string prompt,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Action<ToolCallInfoDto>? onToolCall = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(prompt);
 
@@ -58,7 +60,8 @@ public sealed class AgentChatService
         var answer = await _orchestrator.RunAsync(
             history,
             normalizedPrompt,
-            cancellationToken);
+            cancellationToken,
+            onToolCall);
 
         await _conversations.AddMessageAsync(
             conversationId,

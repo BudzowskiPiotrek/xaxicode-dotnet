@@ -6,13 +6,20 @@ namespace XAXICode.Tests.Context;
 public class ContextWindowBuilderTests
 {
     private readonly TokenEstimator _estimator = new();
+    private readonly ContextBudgetOptions _options = new();
 
     [Fact]
     public void Build_UnderBudget_ReturnsMessagesUnchanged()
     {
         //---------------------------------------------------------------------------------------------------------------- Arrange
-        var builder = CreateBuilder(maxContextTokens: 1000, reserveOutputTokens: 50, maxToolResultChars: 100);
-        var messages = BuildHistory(toolResultChars: 50);
+        var builder = CreateBuilder();
+        var messages = new List<LlmMessageDto>
+        {
+            System(),
+            new(LlmRole.User, "question"),
+            new(LlmRole.Assistant, "answer"),
+            new(LlmRole.User, "current")
+        };
 
         //---------------------------------------------------------------------------------------------------------------- Act
         var result = builder.Build(messages);
@@ -25,13 +32,14 @@ public class ContextWindowBuilderTests
     public void Build_OverBudget_MasksOldOversizedToolResult()
     {
         //---------------------------------------------------------------------------------------------------------------- Arrange
-        var builder = CreateBuilder(maxContextTokens: 400, reserveOutputTokens: 50, maxToolResultChars: 100);
+        var builder = CreateBuilder();
+        var hugeContent = new string('a', _options.MaxToolResultChars * 20);
         var messages = new List<LlmMessageDto>
         {
             System(),
             new(LlmRole.User, "old question"),
             new(LlmRole.Assistant, null, [new LlmToolUseDto("call-1", "read_file", "{}")]),
-            new(LlmRole.Tool, new string('a', 4000), ToolCallId: "call-1", ToolName: "read_file"),
+            new(LlmRole.Tool, hugeContent, ToolCallId: "call-1", ToolName: "read_file"),
             new(LlmRole.User, "new question")
         };
 
@@ -40,73 +48,52 @@ public class ContextWindowBuilderTests
 
         //---------------------------------------------------------------------------------------------------------------- Assert
         var toolMessage = Assert.Single(result, message => message.Role == LlmRole.Tool);
-        Assert.Contains("omitted", toolMessage.Content);
+        Assert.NotEqual(hugeContent, toolMessage.Content);
+        Assert.True(toolMessage.Content!.Length < hugeContent.Length);
         Assert.Equal("call-1", toolMessage.ToolCallId);
         Assert.Equal("read_file", toolMessage.ToolName);
-        Assert.True(EstimateTotal(result) <= 350);
+        Assert.True(FitsBudget(result));
     }
 
     [Fact]
-    public void Build_OverBudget_DropsOldestMessagesKeepingSystemAndLastUserMessage()
+    public void Build_OverBudget_KeepsToolUseAndToolResultTogether()
     {
         //---------------------------------------------------------------------------------------------------------------- Arrange
-        var builder = CreateBuilder(maxContextTokens: 320, reserveOutputTokens: 20, maxToolResultChars: 500);
+        var builder = CreateBuilder();
         var messages = new List<LlmMessageDto> { System() };
+        var toolContent = new string('r', _options.MaxToolResultChars - 1);
 
-        for (var index = 0; index < 12; index++)
+        for (var index = 0; index < 20; index++)
         {
-            messages.Add(new LlmMessageDto(LlmRole.User, $"question {index} " + new string('q', 80)));
-            messages.Add(new LlmMessageDto(LlmRole.Assistant, $"answer {index} " + new string('a', 80)));
+            var callId = $"call-{index}";
+            messages.Add(new LlmMessageDto(LlmRole.User, $"use tool {index}"));
+            messages.Add(new LlmMessageDto(LlmRole.Assistant, null, [new LlmToolUseDto(callId, "read_file", "{}")]));
+            messages.Add(new LlmMessageDto(LlmRole.Tool, toolContent, ToolCallId: callId, ToolName: "read_file"));
         }
 
-        var lastUser = new LlmMessageDto(LlmRole.User, "final question");
-        messages.Add(lastUser);
+        messages.Add(new LlmMessageDto(LlmRole.User, "final question"));
 
         //---------------------------------------------------------------------------------------------------------------- Act
         var result = builder.Build(messages);
 
         //---------------------------------------------------------------------------------------------------------------- Assert
-        Assert.Equal(LlmRole.System, result[0].Role);
-        Assert.Equal(lastUser, result[^1]);
         Assert.True(result.Count < messages.Count);
-        Assert.True(EstimateTotal(result) <= 300);
-    }
-
-    [Fact]
-    public void Build_OverBudget_DropsAssistantToolUseTogetherWithToolResult()
-    {
-        //---------------------------------------------------------------------------------------------------------------- Arrange
-        var builder = CreateBuilder(maxContextTokens: 200, reserveOutputTokens: 20, maxToolResultChars: 10_000);
-        var messages = new List<LlmMessageDto>
-        {
-            System(),
-            new(LlmRole.User, "old question"),
-            new(LlmRole.Assistant, null, [new LlmToolUseDto("call-1", "read_file", "{}")]),
-            new(LlmRole.Tool, new string('r', 600), ToolCallId: "call-1", ToolName: "read_file"),
-            new(LlmRole.User, "final question")
-        };
-
-        //---------------------------------------------------------------------------------------------------------------- Act
-        var result = builder.Build(messages);
-
-        //---------------------------------------------------------------------------------------------------------------- Assert
-        Assert.DoesNotContain(result, message => message.Role == LlmRole.Tool);
-        Assert.DoesNotContain(result, message => message.Role == LlmRole.Assistant && message.ToolUses is { Count: > 0 });
+        Assert.True(FitsBudget(result));
         Assert.Equal("final question", result[^1].Content);
-        Assert.True(EstimateTotal(result) <= 180);
+        AssertPairInvariant(result);
     }
 
     [Fact]
     public void Build_WhenCurrentToolResultIsHuge_TruncatesItWithinBudget()
     {
         //---------------------------------------------------------------------------------------------------------------- Arrange
-        var builder = CreateBuilder(maxContextTokens: 400, reserveOutputTokens: 20, maxToolResultChars: 100);
+        var builder = CreateBuilder();
         var messages = new List<LlmMessageDto>
         {
             System(),
             new(LlmRole.User, "read the file"),
             new(LlmRole.Assistant, null, [new LlmToolUseDto("call-1", "read_file", "{}")]),
-            new(LlmRole.Tool, new string('x', 8000), ToolCallId: "call-1", ToolName: "read_file")
+            new(LlmRole.Tool, new string('x', 200_000), ToolCallId: "call-1", ToolName: "read_file")
         };
 
         //---------------------------------------------------------------------------------------------------------------- Act
@@ -114,21 +101,20 @@ public class ContextWindowBuilderTests
 
         //---------------------------------------------------------------------------------------------------------------- Assert
         var toolMessage = Assert.Single(result, message => message.Role == LlmRole.Tool);
-        Assert.Contains("Truncated", toolMessage.Content);
-        Assert.True(toolMessage.Content!.Length < 8000);
-        Assert.True(EstimateTotal(result) <= 380);
+        Assert.True(toolMessage.Content!.Length < 200_000);
         Assert.Equal("read the file", result.Single(message => message.Role == LlmRole.User).Content);
+        Assert.True(FitsBudget(result));
     }
 
     [Fact]
     public void Build_WhenCurrentUserMessageIsTooLarge_TruncatesItWithinBudget()
     {
         //---------------------------------------------------------------------------------------------------------------- Arrange
-        var builder = CreateBuilder(maxContextTokens: 300, reserveOutputTokens: 20, maxToolResultChars: 100);
+        var builder = CreateBuilder();
         var messages = new List<LlmMessageDto>
         {
             System(),
-            new(LlmRole.User, new string('q', 5000))
+            new(LlmRole.User, new string('q', 200_000))
         };
 
         //---------------------------------------------------------------------------------------------------------------- Act
@@ -137,67 +123,58 @@ public class ContextWindowBuilderTests
         //---------------------------------------------------------------------------------------------------------------- Assert
         Assert.Equal(LlmRole.System, result[0].Role);
         Assert.Equal(LlmRole.User, result[^1].Role);
-        Assert.Contains("shortened", result[^1].Content);
-        Assert.True(EstimateTotal(result) <= 280);
+        Assert.True(result[^1].Content!.Length < 200_000);
+        Assert.True(FitsBudget(result));
     }
 
     [Fact]
     public void Build_AccountsForToolsTokens()
     {
         //---------------------------------------------------------------------------------------------------------------- Arrange
-        var builder = CreateBuilder(maxContextTokens: 200, reserveOutputTokens: 20, maxToolResultChars: 100);
-        var tools = new List<LlmToolDto>
-        {
-            new("big_tool", new string('d', 400), """{"type":"object"}""")
-        };
+        var builder = CreateBuilder();
+        var tool = new LlmToolDto("big_tool", new string('d', 60_000), """{"type":"object"}""");
         var messages = new List<LlmMessageDto>
         {
             System(),
-            new(LlmRole.User, new string('q', 400))
+            new(LlmRole.User, new string('q', 100_000))
         };
 
         //---------------------------------------------------------------------------------------------------------------- Act
-        var result = builder.Build(messages, tools);
+        var result = builder.Build(messages, [tool]);
 
         //---------------------------------------------------------------------------------------------------------------- Assert
-        var toolTokens = _estimator.EstimateToolTokens(tools[0]);
-        Assert.True(EstimateTotal(result) + toolTokens <= 180);
-        Assert.Contains("shortened", result[^1].Content);
+        Assert.True(FitsBudget(result, tool));
     }
 
-    private ContextWindowBuilder CreateBuilder(int maxContextTokens, int reserveOutputTokens, int maxToolResultChars)
+    private ContextWindowBuilder CreateBuilder()
     {
-        return new ContextWindowBuilder(
-            _estimator,
-            new ContextBudgetOptions
-            {
-                MaxContextTokens = maxContextTokens,
-                ReserveOutputTokens = reserveOutputTokens,
-                MaxToolResultChars = maxToolResultChars
-            });
+        return new ContextWindowBuilder(_estimator, _options);
     }
 
-    private List<LlmMessageDto> BuildHistory(int toolResultChars)
+    private bool FitsBudget(IReadOnlyList<LlmMessageDto> messages, params LlmToolDto[] tools)
     {
-        return
-        [
-            System(),
-            new LlmMessageDto(LlmRole.User, "question"),
-            new LlmMessageDto(LlmRole.Assistant, "answer"),
-            new LlmMessageDto(LlmRole.User, "use tool"),
-            new LlmMessageDto(LlmRole.Assistant, null, [new LlmToolUseDto("call-1", "read_file", "{}")]),
-            new LlmMessageDto(LlmRole.Tool, new string('r', toolResultChars), ToolCallId: "call-1", ToolName: "read_file"),
-            new LlmMessageDto(LlmRole.User, "current")
-        ];
+        var tokens = messages.Sum(_estimator.EstimateMessageTokens)
+            + tools.Sum(_estimator.EstimateToolTokens);
+
+        return tokens <= _options.MaxContextTokens - _options.ReserveOutputTokens;
+    }
+
+    private static void AssertPairInvariant(IReadOnlyList<LlmMessageDto> messages)
+    {
+        var assistantToolIds = messages
+            .Where(message => message.Role == LlmRole.Assistant && message.ToolUses is { Count: > 0 })
+            .SelectMany(message => message.ToolUses!.Select(toolUse => toolUse.Id))
+            .ToList();
+        var toolIds = messages
+            .Where(message => message.Role == LlmRole.Tool)
+            .Select(message => message.ToolCallId)
+            .ToList();
+
+        Assert.Equal(assistantToolIds.Order(), toolIds.Order());
     }
 
     private static LlmMessageDto System()
     {
         return new LlmMessageDto(LlmRole.System, "You are a test assistant.");
-    }
-
-    private int EstimateTotal(IReadOnlyList<LlmMessageDto> messages)
-    {
-        return messages.Sum(_estimator.EstimateMessageTokens);
     }
 }

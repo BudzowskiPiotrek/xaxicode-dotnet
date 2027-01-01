@@ -171,7 +171,7 @@ public class AgentOrchestratorTests
         var registry = new AssistantToolRegistry([], new ToolsOptions());
         var llm = new ScriptedLlmClient(_ => new LlmResponseDto("Answer"));
         var estimator = new TokenEstimator();
-        var budget = new ContextBudgetOptions { MaxContextTokens = 300, ReserveOutputTokens = 20 };
+        var budget = new ContextBudgetOptions();
         var orchestrator = new AgentOrchestrator(
             llm,
             registry,
@@ -179,10 +179,10 @@ public class AgentOrchestratorTests
             new ContextWindowBuilder(estimator, budget));
         var history = new List<LlmMessageDto>();
 
-        for (var index = 0; index < 10; index++)
+        for (var index = 0; index < 200; index++)
         {
-            history.Add(new LlmMessageDto(LlmRole.User, $"question {index} " + new string('q', 100)));
-            history.Add(new LlmMessageDto(LlmRole.Assistant, $"answer {index} " + new string('a', 100)));
+            history.Add(new LlmMessageDto(LlmRole.User, $"question {index} " + new string('q', 1000)));
+            history.Add(new LlmMessageDto(LlmRole.Assistant, $"answer {index} " + new string('a', 1000)));
         }
 
         //---------------------------------------------------------------------------------------------------------------- Act
@@ -190,7 +190,8 @@ public class AgentOrchestratorTests
 
         //---------------------------------------------------------------------------------------------------------------- Assert
         var request = Assert.Single(llm.Requests);
-        Assert.True(request.Messages.Sum(estimator.EstimateMessageTokens) <= 280);
+        Assert.True(request.Messages.Count < history.Count + 2);
+        Assert.True(request.Messages.Sum(estimator.EstimateMessageTokens) <= budget.MaxContextTokens - budget.ReserveOutputTokens);
         Assert.Equal("current prompt", request.Messages[^1].Content);
         Assert.Equal(LlmRole.System, request.Messages[0].Role);
     }

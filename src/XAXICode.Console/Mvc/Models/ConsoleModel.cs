@@ -10,6 +10,7 @@ public enum ConsoleMessageKind
 {
     User,
     Assistant,
+    Tool,
     Error
 }
 
@@ -61,6 +62,16 @@ public sealed class ConsoleModel
     public void AddAssistantMessage(string content)
     {
         _messages.Add(new ConsoleMessage(ConsoleMessageKind.Assistant, content));
+    }
+
+    public void AddToolCall(string name, string argumentsJson)
+    {
+        const int maxArgumentsLength = 300;
+        var arguments = argumentsJson.Length > maxArgumentsLength
+            ? argumentsJson[..maxArgumentsLength] + "..."
+            : argumentsJson;
+
+        _messages.Add(new ConsoleMessage(ConsoleMessageKind.Tool, $"{name} {arguments}"));
     }
 
     public void AddError(string content)

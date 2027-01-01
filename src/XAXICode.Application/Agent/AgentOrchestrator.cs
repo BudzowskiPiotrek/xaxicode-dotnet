@@ -1,3 +1,4 @@
+using XAXICode.Application.Agent.Dto;
 using XAXICode.Application.Context;
 using XAXICode.Application.Llm;
 using XAXICode.Application.Llm.Dto;
@@ -49,7 +50,8 @@ public sealed class AgentOrchestrator
     public async Task<string> RunAsync(
         IReadOnlyList<LlmMessageDto> history,
         string prompt,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Action<ToolCallInfoDto>? onToolCall = null)
     {
         ArgumentNullException.ThrowIfNull(history);
         ArgumentException.ThrowIfNullOrWhiteSpace(prompt);
@@ -92,6 +94,8 @@ public sealed class AgentOrchestrator
 
             foreach (var toolUse in response.ToolUses)
             {
+                onToolCall?.Invoke(new ToolCallInfoDto(toolUse.Name, toolUse.ArgumentsJson));
+
                 var content = await ExecuteToolAsync(toolUse, cancellationToken);
 
                 messages.Add(new LlmMessageDto(
@@ -102,8 +106,7 @@ public sealed class AgentOrchestrator
             }
         }
 
-        throw new InvalidOperationException(
-            $"The agent exceeded the maximum number of iterations ({_options.MaxIterations}).");
+        throw new InvalidOperationException($"The agent exceeded the maximum number of iterations ({_options.MaxIterations}).");
     }
     #endregion
 

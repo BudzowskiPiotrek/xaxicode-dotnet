@@ -234,6 +234,7 @@ public sealed class ConsoleView : IDisposable
         {
             ConsoleMessageKind.User => $"> {message.Content}",
             ConsoleMessageKind.Assistant => message.Content,
+            ConsoleMessageKind.Tool => $"[Tool] {message.Content}",
             _ => $"[Error] {message.Content}"
         };
     }

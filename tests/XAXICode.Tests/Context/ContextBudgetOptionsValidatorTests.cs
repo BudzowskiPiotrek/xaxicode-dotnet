@@ -21,9 +21,8 @@ public class ContextBudgetOptionsValidatorTests
     }
 
     [Theory]
-    [InlineData(0)]
-    [InlineData(255)]
-    [InlineData(2_000_001)]
+    [InlineData(ContextBudgetOptionsValidator.MinMaxContextTokens - 1)]
+    [InlineData(ContextBudgetOptionsValidator.MaxMaxContextTokens + 1)]
     public void Validate_OutOfRangeMaxContextTokens_Fails(int maxContextTokens)
     {
         //---------------------------------------------------------------------------------------------------------------- Arrange
@@ -37,29 +36,34 @@ public class ContextBudgetOptionsValidatorTests
         Assert.Contains(result.Failures, failure => failure.Contains("MaxContextTokens"));
     }
 
-    [Theory]
-    [InlineData(-1)]
-    [InlineData(1000)]
-    public void Validate_OutOfRangeReserveOutputTokens_Fails(int reserveOutputTokens)
+    [Fact]
+    public void Validate_ReserveOutputTokensOutOfRange_Fails()
     {
         //---------------------------------------------------------------------------------------------------------------- Arrange
-        var options = new ContextBudgetOptions
-        {
-            MaxContextTokens = 1000,
-            ReserveOutputTokens = reserveOutputTokens
-        };
+        var options = new ContextBudgetOptions();
 
         //---------------------------------------------------------------------------------------------------------------- Act
-        var result = _validator.Validate(null, options);
+        var negative = _validator.Validate(null, new ContextBudgetOptions
+        {
+            MaxContextTokens = options.MaxContextTokens,
+            ReserveOutputTokens = -1
+        });
+        var tooHigh = _validator.Validate(null, new ContextBudgetOptions
+        {
+            MaxContextTokens = options.MaxContextTokens,
+            ReserveOutputTokens = options.MaxContextTokens
+        });
 
         //---------------------------------------------------------------------------------------------------------------- Assert
-        Assert.True(result.Failed);
-        Assert.Contains(result.Failures, failure => failure.Contains("ReserveOutputTokens"));
+        Assert.True(negative.Failed);
+        Assert.Contains(negative.Failures, failure => failure.Contains("ReserveOutputTokens"));
+        Assert.True(tooHigh.Failed);
+        Assert.Contains(tooHigh.Failures, failure => failure.Contains("ReserveOutputTokens"));
     }
 
     [Theory]
     [InlineData(0)]
-    [InlineData(1_000_001)]
+    [InlineData(ContextBudgetOptionsValidator.MaxToolResultChars + 1)]
     public void Validate_OutOfRangeMaxToolResultChars_Fails(int maxToolResultChars)
     {
         //---------------------------------------------------------------------------------------------------------------- Arrange
