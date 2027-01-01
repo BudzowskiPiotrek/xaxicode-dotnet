@@ -1,4 +1,5 @@
 using XAXICode.Application.Agent;
+using XAXICode.Application.Context;
 using XAXICode.Application.Llm;
 using XAXICode.Application.Llm.Dto;
 using XAXICode.Application.Tools;
@@ -17,7 +18,7 @@ public class AgentOrchestratorTests
         var tool = new StubAgentTool(ToolName, _ => new ToolResultDto("unused"));
         var registry = new AssistantToolRegistry([tool], new ToolsOptions { Enabled = [ToolName] });
         var llm = new ScriptedLlmClient(_ => new LlmResponseDto("Hello!"));
-        var orchestrator = new AgentOrchestrator(llm, registry, new AgentOrchestratorOptions());
+        var orchestrator = new AgentOrchestrator(llm, registry, new AgentOrchestratorOptions(), new ContextWindowBuilder(new TokenEstimator(), new ContextBudgetOptions()));
         IReadOnlyList<LlmMessageDto> history = [];
 
         //---------------------------------------------------------------------------------------------------------------- Act
@@ -49,7 +50,7 @@ public class AgentOrchestratorTests
         var tool = new StubAgentTool(ToolName, arguments => new ToolResultDto($"result:{arguments}"));
         var registry = new AssistantToolRegistry([tool], new ToolsOptions { Enabled = [ToolName] });
         var llm = new ScriptedLlmClient(_ => new LlmResponseDto(null, [new LlmToolUseDto("call-1", ToolName, """{"value":1}""")]), _ => new LlmResponseDto("Final answer"));
-        var orchestrator = new AgentOrchestrator(llm, registry, new AgentOrchestratorOptions());
+        var orchestrator = new AgentOrchestrator(llm, registry, new AgentOrchestratorOptions(), new ContextWindowBuilder(new TokenEstimator(), new ContextBudgetOptions()));
 
         //---------------------------------------------------------------------------------------------------------------- Act
         var result = await orchestrator.RunAsync([], "Use the tool");
@@ -94,7 +95,7 @@ public class AgentOrchestratorTests
         var options = new AgentOrchestratorOptions();
         var responses = Enumerable.Range(0, options.MaxIterations).Select(index => (Func<LlmRequestDto, LlmResponseDto>)(_ => new LlmResponseDto(null, [new LlmToolUseDto($"call-{index}", ToolName, "{}")]))).ToArray();
         var llm = new ScriptedLlmClient(responses);
-        var orchestrator = new AgentOrchestrator(llm, registry, options);
+        var orchestrator = new AgentOrchestrator(llm, registry, options, new ContextWindowBuilder(new TokenEstimator(), new ContextBudgetOptions()));
 
         //---------------------------------------------------------------------------------------------------------------- Act
         var exception = await Record.ExceptionAsync(() => orchestrator.RunAsync([], "Loop forever"));
@@ -114,7 +115,7 @@ public class AgentOrchestratorTests
         var options = new AgentOrchestratorOptions { MaxIterations = 2 };
         var responses = Enumerable.Range(0, options.MaxIterations).Select(index => (Func<LlmRequestDto, LlmResponseDto>)(_ => new LlmResponseDto(null, [new LlmToolUseDto($"call-{index}", ToolName, "{}")]))).ToArray();
         var llm = new ScriptedLlmClient(responses);
-        var orchestrator = new AgentOrchestrator(llm, registry, options);
+        var orchestrator = new AgentOrchestrator(llm, registry, options, new ContextWindowBuilder(new TokenEstimator(), new ContextBudgetOptions()));
 
         //---------------------------------------------------------------------------------------------------------------- Act
         var exception = await Record.ExceptionAsync(() => orchestrator.RunAsync([], "Loop forever"));
@@ -131,7 +132,7 @@ public class AgentOrchestratorTests
         //---------------------------------------------------------------------------------------------------------------- Arrange
         var registry = new AssistantToolRegistry([], new ToolsOptions());
         var llm = new ScriptedLlmClient(_ => new LlmResponseDto(null, [new LlmToolUseDto("call-1", "missing_tool", "{}")]), _ => new LlmResponseDto("Recovered"));
-        var orchestrator = new AgentOrchestrator(llm, registry, new AgentOrchestratorOptions());
+        var orchestrator = new AgentOrchestrator(llm, registry, new AgentOrchestratorOptions(), new ContextWindowBuilder(new TokenEstimator(), new ContextBudgetOptions()));
 
         //---------------------------------------------------------------------------------------------------------------- Act
         var result = await orchestrator.RunAsync([], "Use missing tool");
@@ -152,7 +153,7 @@ public class AgentOrchestratorTests
         var tool = new StubAgentTool(ToolName, _ => throw new InvalidOperationException("boom"));
         var registry = new AssistantToolRegistry([tool], new ToolsOptions { Enabled = [ToolName] });
         var llm = new ScriptedLlmClient(_ => new LlmResponseDto(null, [new LlmToolUseDto("call-1", ToolName, "{}")]), _ => new LlmResponseDto("Recovered"));
-        var orchestrator = new AgentOrchestrator(llm, registry, new AgentOrchestratorOptions());
+        var orchestrator = new AgentOrchestrator(llm, registry, new AgentOrchestratorOptions(), new ContextWindowBuilder(new TokenEstimator(), new ContextBudgetOptions()));
 
         //---------------------------------------------------------------------------------------------------------------- Act
         var result = await orchestrator.RunAsync([], "Use failing tool");
@@ -164,12 +165,43 @@ public class AgentOrchestratorTests
     }
 
     [Fact]
+    public async Task RunAsync_WhenHistoryExceedsBudget_SendsTrimmedContext()
+    {
+        //---------------------------------------------------------------------------------------------------------------- Arrange
+        var registry = new AssistantToolRegistry([], new ToolsOptions());
+        var llm = new ScriptedLlmClient(_ => new LlmResponseDto("Answer"));
+        var estimator = new TokenEstimator();
+        var budget = new ContextBudgetOptions { MaxContextTokens = 300, ReserveOutputTokens = 20 };
+        var orchestrator = new AgentOrchestrator(
+            llm,
+            registry,
+            new AgentOrchestratorOptions(),
+            new ContextWindowBuilder(estimator, budget));
+        var history = new List<LlmMessageDto>();
+
+        for (var index = 0; index < 10; index++)
+        {
+            history.Add(new LlmMessageDto(LlmRole.User, $"question {index} " + new string('q', 100)));
+            history.Add(new LlmMessageDto(LlmRole.Assistant, $"answer {index} " + new string('a', 100)));
+        }
+
+        //---------------------------------------------------------------------------------------------------------------- Act
+        await orchestrator.RunAsync(history, "current prompt");
+
+        //---------------------------------------------------------------------------------------------------------------- Assert
+        var request = Assert.Single(llm.Requests);
+        Assert.True(request.Messages.Sum(estimator.EstimateMessageTokens) <= 280);
+        Assert.Equal("current prompt", request.Messages[^1].Content);
+        Assert.Equal(LlmRole.System, request.Messages[0].Role);
+    }
+
+    [Fact]
     public async Task RunAsync_WithInvalidProviderResponse_ThrowsLlmException()
     {
         //---------------------------------------------------------------------------------------------------------------- Arrange
         var registry = new AssistantToolRegistry([], new ToolsOptions());
         var llm = new ScriptedLlmClient(_ => new LlmResponseDto(null));
-        var orchestrator = new AgentOrchestrator(llm, registry, new AgentOrchestratorOptions());
+        var orchestrator = new AgentOrchestrator(llm, registry, new AgentOrchestratorOptions(), new ContextWindowBuilder(new TokenEstimator(), new ContextBudgetOptions()));
 
         //---------------------------------------------------------------------------------------------------------------- Act
         var exception = await Assert.ThrowsAsync<LlmException>(() => orchestrator.RunAsync([], "Hello"));
@@ -186,7 +218,7 @@ public class AgentOrchestratorTests
         //---------------------------------------------------------------------------------------------------------------- Arrange
         var registry = new AssistantToolRegistry([], new ToolsOptions());
         var llm = new ScriptedLlmClient(_ => new LlmResponseDto("unused"));
-        var orchestrator = new AgentOrchestrator(llm, registry, new AgentOrchestratorOptions());
+        var orchestrator = new AgentOrchestrator(llm, registry, new AgentOrchestratorOptions(), new ContextWindowBuilder(new TokenEstimator(), new ContextBudgetOptions()));
 
         //---------------------------------------------------------------------------------------------------------------- Act
         var exception = await Record.ExceptionAsync(() => orchestrator.RunAsync([], prompt));

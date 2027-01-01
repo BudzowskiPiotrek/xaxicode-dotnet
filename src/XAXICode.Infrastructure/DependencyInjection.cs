@@ -1,4 +1,5 @@
 using XAXICode.Application.Agent;
+using XAXICode.Application.Context;
 using XAXICode.Application.Conversations;
 using XAXICode.Application.Documents;
 using XAXICode.Application.Embeddings;
@@ -7,6 +8,7 @@ using XAXICode.Application.Rag;
 using XAXICode.Application.Tools;
 using XAXICode.Application.Vectors;
 using XAXICode.Infrastructure.Agent;
+using XAXICode.Infrastructure.Context;
 using XAXICode.Infrastructure.Conversations;
 using XAXICode.Infrastructure.Documents;
 using XAXICode.Infrastructure.Embeddings;
@@ -50,6 +52,14 @@ public static class DependencyInjection
 
         services.AddSingleton<IValidateOptions<AgentOrchestratorOptions>, AgentOrchestratorOptionsValidator>();
         services.AddSingleton(provider => provider.GetRequiredService<IOptions<AgentOrchestratorOptions>>().Value);
+
+        // Context budget -----------------------------------------------------------------------
+        services.AddOptions<ContextBudgetOptions>()
+                .Bind(configuration.GetSection(ContextBudgetOptions.SectionName))
+                .ValidateOnStart();
+
+        services.AddSingleton<IValidateOptions<ContextBudgetOptions>, ContextBudgetOptionsValidator>();
+        services.AddSingleton(provider => provider.GetRequiredService<IOptions<ContextBudgetOptions>>().Value);
 
         // Conversation services ----------------------------------------------------------------
         services.AddScoped<IConversationRepository, EfConversationRepository>();

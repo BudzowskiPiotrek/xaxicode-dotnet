@@ -1,3 +1,4 @@
+using XAXICode.Application.Context;
 using XAXICode.Application.Llm;
 using XAXICode.Application.Llm.Dto;
 using XAXICode.Application.Tools;
@@ -27,17 +28,20 @@ public sealed class AgentOrchestrator
     private readonly ILlmClient _llmClient;
     private readonly AssistantToolRegistry _toolRegistry;
     private readonly AgentOrchestratorOptions _options;
+    private readonly ContextWindowBuilder _contextWindowBuilder;
     #endregion
 
     #region Constructors
     public AgentOrchestrator(
         ILlmClient llmClient,
         AssistantToolRegistry toolRegistry,
-        AgentOrchestratorOptions options)
+        AgentOrchestratorOptions options,
+        ContextWindowBuilder contextWindowBuilder)
     {
         _llmClient = llmClient;
         _toolRegistry = toolRegistry;
         _options = options;
+        _contextWindowBuilder = contextWindowBuilder;
     }
     #endregion
 
@@ -60,7 +64,8 @@ public sealed class AgentOrchestrator
 
         for (var iteration = 0; iteration < _options.MaxIterations; iteration++)
         {
-            var request = new LlmRequestDto(messages, tools);
+            var windowMessages = _contextWindowBuilder.Build(messages, tools);
+            var request = new LlmRequestDto(windowMessages, tools);
             var response = await _llmClient.CompleteAsync(request, cancellationToken);
 
             if (response is null || !response.IsValid)

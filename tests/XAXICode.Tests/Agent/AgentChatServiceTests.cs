@@ -1,4 +1,5 @@
 using XAXICode.Application.Agent;
+using XAXICode.Application.Context;
 using XAXICode.Application.Conversations;
 using XAXICode.Application.Llm;
 using XAXICode.Application.Llm.Dto;
@@ -18,7 +19,7 @@ public class AgentChatServiceTests
         var conversations = new ConversationService(repository);
         var registry = new AssistantToolRegistry([], new ToolsOptions());
         var llm = new ScriptedLlmClient(_ => new LlmResponseDto("First answer"), _ => new LlmResponseDto("Second answer"));
-        var orchestrator = new AgentOrchestrator(llm, registry, new AgentOrchestratorOptions());
+        var orchestrator = new AgentOrchestrator(llm, registry, new AgentOrchestratorOptions(), new ContextWindowBuilder(new TokenEstimator(), new ContextBudgetOptions()));
         var chat = new AgentChatService(conversations, orchestrator);
         var conversation = await chat.CreateConversationAsync("Agent chat");
 
@@ -83,7 +84,7 @@ public class AgentChatServiceTests
         var conversations = new ConversationService(repository);
         var registry = new AssistantToolRegistry([], new ToolsOptions());
         var llm = new ScriptedLlmClient(_ => throw new LlmException(LlmFailure.ProviderError, "boom"));
-        var orchestrator = new AgentOrchestrator(llm, registry, new AgentOrchestratorOptions());
+        var orchestrator = new AgentOrchestrator(llm, registry, new AgentOrchestratorOptions(), new ContextWindowBuilder(new TokenEstimator(), new ContextBudgetOptions()));
         var chat = new AgentChatService(conversations, orchestrator);
         var conversation = await chat.CreateConversationAsync("Agent chat");
 
@@ -106,7 +107,7 @@ public class AgentChatServiceTests
         var conversations = new ConversationService(new InMemoryConversationRepository());
         var registry = new AssistantToolRegistry([], new ToolsOptions());
         var llm = new ScriptedLlmClient(_ => new LlmResponseDto("unused"));
-        var orchestrator = new AgentOrchestrator(llm, registry, new AgentOrchestratorOptions());
+        var orchestrator = new AgentOrchestrator(llm, registry, new AgentOrchestratorOptions(), new ContextWindowBuilder(new TokenEstimator(), new ContextBudgetOptions()));
         var chat = new AgentChatService(conversations, orchestrator);
 
         //---------------------------------------------------------------------------------------------------------------- Act
